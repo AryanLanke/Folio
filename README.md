@@ -87,9 +87,9 @@ No accounts, and your resumes never touch a server's storage. They live in your 
 
 ## How it works
 
-![An animated diagram of how Folio works, in five scenes: typing saves in your browser; an AI button sends only that text to an API route on Vercel, which checks the daily limit in Upstash Redis and asks Groq; PDF and Word files are made in the browser; errors go through Folio's own tunnel to Sentry without resume text; and every push to GitHub runs CI before Vercel deploys it](docs/architecture.svg)
+![An animated diagram of how Folio works, in five scenes: typing saves in your browser; an AI button sends only that text to an API route on Vercel, which checks the daily limit in Upstash Redis and asks Groq; PDF and Word files are made in the browser; errors go through Folio's own tunnel to Sentry without resume text; and every push to GitHub starts CI and a Vercel deploy](docs/architecture.svg)
 
-Folio is a [Next.js](https://nextjs.org) app. The editor runs entirely in the browser: resumes are saved in browser storage, and PDF and Word files are made on your device. The only server code is a few small API routes. Each sends the text for one AI action to [Groq](https://groq.com) (or Vercel AI Gateway) and returns the result, after checking the daily limit in [Upstash Redis](https://upstash.com). Errors are reported to [Sentry](https://sentry.io) through Folio's own `/sentry-tunnel` route, without resume text. Every push to `main` runs the checks in CI, and only then deploys to [Vercel](https://vercel.com).
+Folio is a [Next.js](https://nextjs.org) app. The editor runs entirely in the browser: resumes are saved in browser storage, and PDF and Word files are made on your device. The only server code is a few small API routes. Each sends the text for one AI action to [Groq](https://groq.com) (or Vercel AI Gateway) and returns the result, after checking the daily limit in [Upstash Redis](https://upstash.com). Errors are reported to [Sentry](https://sentry.io) through Folio's own `/sentry-tunnel` route, without resume text. Every push to `main` runs the checks in CI and deploys to [Vercel](https://vercel.com).
 
 Big pieces are folders of small files, each with an `index.ts` that's the only thing the rest of the app imports.
 
@@ -152,7 +152,7 @@ Error reporting is off unless `NEXT_PUBLIC_SENTRY_DSN` is set. On Vercel, also s
 
 When Groq is busy, AI features retry: first on a smaller model (`AI_FALLBACK_MODEL`, default `openai/gpt-oss-20b`), which Groq limits separately, then on the main model after a short wait.
 
-Every push to GitHub runs lint, type checks, unit tests, a production build and the browser tests. Only when all of them pass on `main` does GitHub Actions trigger the Vercel production deploy, through a deploy hook (the `VERCEL_DEPLOY_HOOK` repository secret). Vercel's own deploy on push is turned off in `vercel.json`, so a broken change never goes live.
+Every push to GitHub runs lint, type checks, unit tests, a production build and the browser tests. The same push goes out through Vercel's Git integration, so a build that fails there never goes live; a failing test is reported in the CI run rather than blocking the deploy.
 
 ## Feedback
 
