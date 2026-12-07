@@ -42,6 +42,18 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      # Says which of the two failures happened: the secret is missing, or
+      # Vercel refused the hook because it was revoked or belongs to an
+      # older project.
+      - name: Check the deploy hook is set
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error title=Deploy hook missing::Add VERCEL_DEPLOY_HOOK under Settings, Secrets and variables, Actions, Repository secrets."
+            exit 1
+          fi
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+
       - name: Trigger Vercel production deploy
         run: curl --fail --silent --show-error --request POST "$DEPLOY_HOOK" > /dev/null
         env:
