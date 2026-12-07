@@ -54,6 +54,18 @@ jobs:
         env:
           DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
 
+      - name: Check the deploy hook looks like a URL
+        run: |
+          case "$DEPLOY_HOOK" in
+            https://*) ;;
+            *)
+              echo "::error title=Deploy hook malformed::The secret must be only the https:// URL Vercel gives you, with no quotes or command around it."
+              exit 1
+              ;;
+          esac
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+
       - name: Trigger Vercel production deploy
         run: curl --fail --silent --show-error --request POST "$DEPLOY_HOOK" > /dev/null
         env:
