@@ -52,12 +52,6 @@ Every template is ATS-safe: one column, real text and standard headings. An ATS 
 - **Job match:** paste a job posting and see your match score, the keywords you have, and the ones you're missing, live as you type. It understands short forms ("JS", "ML", "K8s")
 - **ATS check:** 15 weighted checks covering contact details, education, dates, bullet formatting, skills, summary, action verbs, numbers and bullet length. Each one passes, warns or needs fixing, and tells you how to fix it. You can also see the exact plain text a tracking system pulls from your PDF
 
-## Download it. Actually.
-
-- PDF with real, selectable text (tested: every template reads back cleanly)
-- Word (.docx) for portals that ask for it
-- Cover letter as PDF or Word
-
 ## Tech stack
 
 | Area | Tools |
@@ -105,10 +99,6 @@ lib/server/ai.ts             The AI provider call shared by every route: retries
 lib/sentry.ts                Error reporting settings: what Sentry may and may not collect
 e2e/                         Browser tests (Playwright) that click through the built app, including accessibility checks
 ```
-
-## Feedback
-
-Found a bug or have an idea? Use **Send feedback** in the app, or [open an issue](https://github.com/AryanLanke/folio/issues/new).
 
 ## License
 
