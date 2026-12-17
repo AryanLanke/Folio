@@ -52,25 +52,11 @@ Every template is ATS-safe: one column, real text and standard headings. An ATS 
 - **Job match:** paste a job posting and see your match score, the keywords you have, and the ones you're missing, live as you type. It understands short forms ("JS", "ML", "K8s")
 - **ATS check:** 15 weighted checks covering contact details, education, dates, bullet formatting, skills, summary, action verbs, numbers and bullet length. Each one passes, warns or needs fixing, and tells you how to fix it. You can also see the exact plain text a tracking system pulls from your PDF
 
-## AI that won't lie for you
-
-15 free AI actions a day. The AI rewords what you wrote. It doesn't make up jobs, numbers or skills.
-
-- **Build with AI:** talk or type about what you've done, in your own words. AI asks a few follow-up questions, then writes the resume from only what you said, and a fact-check pass runs afterwards
-- **Import:** drop in an old PDF or Word resume, and every field fills in using your exact words
-- **Optimize:** one click fixes the formatting, rewords weak lines and fits the layout to the fewest pages. Every change is highlighted on the page, with Revert for each one and Undo all. If a rewrite adds a number you didn't write, it gets thrown out
-- **Enhance:** clearer wording for your summary and bullets, tuned to the job posting. Make it shorter, punchier, more formal or simpler, and go back to an earlier version anytime. It never turns "helped with" into "led"
-- **Cover letters:** written only from your resume, then a second AI pass cuts anything your resume doesn't back up
-
 ## Download it. Actually.
 
 - PDF with real, selectable text (tested: every template reads back cleanly)
 - Word (.docx) for portals that ask for it
 - Cover letter as PDF or Word
-
-## Your data stays yours
-
-No accounts, and your resumes never touch a server's storage. They live in your browser, and PDF and Word files are made on your device. AI only sees the text for the action you click, and that text is never stored. The only thing kept on a server is a daily count of AI requests per address, under a one-way hash, deleted after two days. More on the [privacy page](https://folio-resumes.vercel.app/privacy).
 
 ## Tech stack
 
@@ -87,9 +73,9 @@ No accounts, and your resumes never touch a server's storage. They live in your 
 
 ## How it works
 
-![An animated diagram of how Folio works, in five scenes: typing saves in your browser; an AI button sends only that text to an API route on Vercel, which checks the daily limit in Upstash Redis and asks Groq; PDF and Word files are made in the browser; errors go through Folio's own tunnel to Sentry without resume text; and every push to GitHub starts CI and a Vercel deploy](docs/architecture.svg)
+![An animated diagram of how Folio works, in five scenes: typing saves in your browser; an AI button sends only that text to an API route on Vercel, which checks the daily limit in Upstash Redis and asks Groq; PDF and Word files are made in the browser; errors go through Folio's own tunnel to Sentry without resume text; and a push to main starts CI and a Vercel build independently](docs/architecture.svg)
 
-Folio is a [Next.js](https://nextjs.org) app. The editor runs entirely in the browser: resumes are saved in browser storage, and PDF and Word files are made on your device. The only server code is a few small API routes. Each sends the text for one AI action to [Groq](https://groq.com) (or Vercel AI Gateway) and returns the result, after checking the daily limit in [Upstash Redis](https://upstash.com). Errors are reported to [Sentry](https://sentry.io) through Folio's own `/sentry-tunnel` route, without resume text. Every push to `main` runs the checks in CI and deploys to [Vercel](https://vercel.com).
+Folio is a [Next.js](https://nextjs.org) app. The editor runs entirely in the browser: resumes are saved in browser storage, and PDF and Word files are made on your device. The only server code is a few small API routes. Each sends the text for one AI action to [Groq](https://groq.com) (or Vercel AI Gateway) and returns the result, after checking the daily limit in [Upstash Redis](https://upstash.com). Errors are reported to [Sentry](https://sentry.io) through Folio's own `/sentry-tunnel` route, without resume text. A push to `main` starts GitHub Actions checks and an independent [Vercel](https://vercel.com) build. Vercel deploys when its own build succeeds, even if CI checks fail.
 
 Big pieces are folders of small files, each with an `index.ts` that's the only thing the rest of the app imports.
 
@@ -119,40 +105,6 @@ lib/server/ai.ts             The AI provider call shared by every route: retries
 lib/sentry.ts                Error reporting settings: what Sentry may and may not collect
 e2e/                         Browser tests (Playwright) that click through the built app, including accessibility checks
 ```
-
-## Run it locally
-
-You need [Node.js](https://nodejs.org) 20.9 or newer.
-
-```bash
-npm install
-npm run dev
-```
-
-Then open [http://localhost:3000](http://localhost:3000).
-
-AI features need a free API key from [console.groq.com](https://console.groq.com) in a `.env.local` file. Everything else works without it.
-
-```
-GROQ_API_KEY=your-key-here
-```
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Start the development server |
-| `npm test` | Run the unit tests (including real PDF and Word generation) |
-| `npm run lint` | Check code style |
-| `npm run typecheck` | Check TypeScript types |
-| `npm run build` | Build for production |
-| `npm run e2e` | Build, then run the browser tests: a real Chrome clicks through the app (templates, backups, downloads, ATS check, import). Run `npx playwright install chromium` once first |
-
-Locally, the daily AI limit per address is counted in memory. On Vercel it's counted in Upstash Redis, so it holds across server instances and restarts: connecting Upstash for Redis to the project adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`. If Redis doesn't answer, the count falls back to memory rather than blocking anyone.
-
-Error reporting is off unless `NEXT_PUBLIC_SENTRY_DSN` is set. On Vercel, also set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` so builds upload source maps, and reports show the real code instead of minified lines. Browser reports go through the `/sentry-tunnel` route on Folio's own address.
-
-When Groq is busy, AI features retry: first on a smaller model (`AI_FALLBACK_MODEL`, default `openai/gpt-oss-20b`), which Groq limits separately, then on the main model after a short wait.
-
-Every push to GitHub runs lint, type checks, unit tests, a production build and the browser tests. The same push goes out through Vercel's Git integration, so a build that fails there never goes live; a failing test is reported in the CI run rather than blocking the deploy.
 
 ## Feedback
 
